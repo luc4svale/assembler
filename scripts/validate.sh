@@ -15,6 +15,15 @@ TESTS=(
   "6/max/MaxL"
   "6/rect/RectL"
   "6/pong/PongL"
+  "6/max/Max"
+  "6/rect/Rect"
+  "6/pong/Pong"
+)
+
+PAIRS=(
+  "6/max/Max 6/max/MaxL"
+  "6/rect/Rect 6/rect/RectL"
+  "6/pong/Pong 6/pong/PongL"
 )
 
 first_difference() {
@@ -50,5 +59,19 @@ for path in "${TESTS[@]}"; do
   fi
 done
 
-echo "$passed/${#TESTS[@]} OK"
-[ "$passed" -eq "${#TESTS[@]}" ]
+for entry in "${PAIRS[@]}"; do
+  read -r symbolic symbolless <<< "$entry"
+  label="$symbolic = $(basename "$symbolless")"
+  if [ ! -f "$OUTPUT/$symbolic.hack" ] || [ ! -f "$OUTPUT/$symbolless.hack" ]; then
+    echo "FAIL $label (missing .hack)"
+  elif ! cmp -s "$OUTPUT/$symbolic.hack" "$OUTPUT/$symbolless.hack"; then
+    echo "FAIL $label (differs at $(first_difference "$OUTPUT/$symbolic.hack" "$OUTPUT/$symbolless.hack"))"
+  else
+    echo "OK   $label"
+    passed=$((passed + 1))
+  fi
+done
+
+total=$((${#TESTS[@]} + ${#PAIRS[@]}))
+echo "$passed/$total OK"
+[ "$passed" -eq "$total" ]
