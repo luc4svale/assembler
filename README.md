@@ -237,7 +237,7 @@ Tudo o que a IA sugeriu passou pelos testes descritos em [Testes e validação](
 
 ## Vídeo de Apresentação
 
-[Vídeo de Apresentação](LINK_DO_VIDEO)
+[Vídeo de Apresentação](https://drive.google.com/file/d/14jLQ0luRBEInb9VLiCt6gEv5JRd4N8k8/view?usp=sharing)
 
 ## Licença
 
