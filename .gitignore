@@ -1,0 +1,7 @@
+target/
+output/
+*.hack
+.idea/
+.vscode/
+*.iml
+.DS_Store
