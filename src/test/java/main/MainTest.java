@@ -162,10 +162,61 @@ class MainTest {
   }
 
   @Test
-  void rejectsUndeclaredSymbol() throws IOException {
-    Path source = write("Undeclared.asm", "@i\n");
-    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> Main.assemble(source));
-    assertEquals("Undeclared.asm: line 1: unknown symbol 'i'", e.getMessage());
+  void assemblesChapterProgramWithSymbols() throws IOException {
+    Path source = write("Sum.asm", """
+        // Computes RAM[1] = 1 + 2 + ... + RAM[0]
+            @R0
+            D=M
+            @i
+            M=D        // i = RAM[0]
+            @sum
+            M=0        // sum = 0
+        (LOOP)
+            @i
+            D=M
+            @END
+            D;JEQ      // if i == 0 goto END
+            @sum
+            D=M
+            @i
+            D=D+M
+            @sum
+            M=D        // sum = sum + i
+            @i
+            M=M-1      // i = i - 1
+            @LOOP
+            0;JMP
+        (END)
+            @sum
+            D=M
+            @R1
+            M=D        // RAM[1] = sum
+        (HALT)
+            @HALT
+            0;JMP
+        """);
+    assertEquals(CHAPTER_HACK, Files.readString(Main.assemble(source)));
+  }
+
+  @Test
+  void allocatesVariablesFromSixteenInOrderOfFirstUse() throws IOException {
+    Path source = write("Vars.asm", """
+        @counter
+        @SCREEN
+        @END
+        @x
+        @counter
+        (END)
+        @END
+        """);
+    assertEquals("""
+        0000000000010000
+        0100000000000000
+        0000000000000101
+        0000000000010001
+        0000000000010000
+        0000000000000101
+        """, Files.readString(Main.assemble(source)));
   }
 
   @Test

@@ -10,6 +10,8 @@ import symboltable.SymbolTable;
 
 public class Main {
 
+  private static final int FIRST_VARIABLE = 16;
+
   public static void main(String[] args) {
     if (args.length != 1) {
       System.err.println("usage: java -jar assembler.jar <file.asm>");
@@ -64,13 +66,22 @@ public class Main {
 
   private static String secondPass(Parser parser, SymbolTable symbols) {
     StringBuilder out = new StringBuilder();
+    int nextVariable = FIRST_VARIABLE;
     while (parser.hasMoreInstructions()) {
       parser.advance();
       try {
         switch (parser.instructionType()) {
           case A_INSTRUCTION -> {
             String symbol = parser.symbol();
-            int address = Character.isDigit(symbol.charAt(0)) ? number(symbol) : symbols.getAddress(symbol);
+            int address;
+            if (Character.isDigit(symbol.charAt(0))) {
+              address = number(symbol);
+            } else if (symbols.contains(symbol)) {
+              address = symbols.getAddress(symbol);
+            } else {
+              address = nextVariable++;
+              symbols.addEntry(symbol, address);
+            }
             emit(out, Code.address(address));
           }
           case C_INSTRUCTION -> emit(out, "111" + Code.comp(parser.comp()) + Code.dest(parser.dest()) + Code.jump(parser.jump()));
