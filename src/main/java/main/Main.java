@@ -4,7 +4,9 @@ import code.Code;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import parser.InstructionType;
 import parser.Parser;
+import symboltable.SymbolTable;
 
 public class Main {
 
@@ -39,13 +41,38 @@ public class Main {
   }
 
   private static String translate(Path file) throws IOException {
-    Parser parser = new Parser(file);
+    SymbolTable symbols = new SymbolTable();
+    firstPass(new Parser(file), symbols);
+    return secondPass(new Parser(file), symbols);
+  }
+
+  private static void firstPass(Parser parser, SymbolTable symbols) {
+    int romAddress = 0;
+    while (parser.hasMoreInstructions()) {
+      parser.advance();
+      if (parser.instructionType() == InstructionType.L_INSTRUCTION) {
+        String label = parser.symbol();
+        if (symbols.contains(label)) {
+          throw new IllegalArgumentException("line " + parser.lineNumber() + ": label '" + label + "' already defined");
+        }
+        symbols.addEntry(label, romAddress);
+      } else {
+        romAddress++;
+      }
+    }
+  }
+
+  private static String secondPass(Parser parser, SymbolTable symbols) {
     StringBuilder out = new StringBuilder();
     while (parser.hasMoreInstructions()) {
       parser.advance();
       try {
         switch (parser.instructionType()) {
-          case A_INSTRUCTION -> emit(out, Code.address(number(parser.symbol())));
+          case A_INSTRUCTION -> {
+            String symbol = parser.symbol();
+            int address = Character.isDigit(symbol.charAt(0)) ? number(symbol) : symbols.getAddress(symbol);
+            emit(out, Code.address(address));
+          }
           case C_INSTRUCTION -> emit(out, "111" + Code.comp(parser.comp()) + Code.dest(parser.dest()) + Code.jump(parser.jump()));
           case L_INSTRUCTION -> {
           }

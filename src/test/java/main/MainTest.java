@@ -107,11 +107,73 @@ class MainTest {
   }
 
   @Test
-  void rejectsSymbolsAndAddressesOutOfRange() throws IOException {
-    Path symbol = write("Symbol.asm", "@LOOP\n");
-    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> Main.assemble(symbol));
-    assertEquals("Symbol.asm: line 1: invalid address 'LOOP'", e.getMessage());
+  void resolvesLabelsUsedBeforeDeclaration() throws IOException {
+    Path source = write("Labels.asm", """
+            @R0
+            D=M
+            @16
+            M=D
+            @17
+            M=0
+        (LOOP)
+            @16
+            D=M
+            @END
+            D;JEQ
+            @17
+            D=M
+            @16
+            D=D+M
+            @17
+            M=D
+            @16
+            M=M-1
+            @LOOP
+            0;JMP
+        (END)
+            @17
+            D=M
+            @R1
+            M=D
+        (HALT)
+            @HALT
+            0;JMP
+        """);
+    assertEquals(CHAPTER_HACK, Files.readString(Main.assemble(source)));
+  }
+
+  @Test
+  void resolvesPredefinedSymbols() throws IOException {
+    Path source = write("Predefined.asm", "@SP\n@THAT\n@R15\n@SCREEN\n@KBD\n");
+    assertEquals("""
+        0000000000000000
+        0000000000000100
+        0000000000001111
+        0100000000000000
+        0110000000000000
+        """, Files.readString(Main.assemble(source)));
+  }
+
+  @Test
+  void rejectsDuplicateLabel() throws IOException {
+    Path source = write("Twice.asm", "(LOOP)\n@LOOP\n(LOOP)\n");
+    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> Main.assemble(source));
+    assertEquals("Twice.asm: line 3: label 'LOOP' already defined", e.getMessage());
+  }
+
+  @Test
+  void rejectsUndeclaredSymbol() throws IOException {
+    Path source = write("Undeclared.asm", "@i\n");
+    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> Main.assemble(source));
+    assertEquals("Undeclared.asm: line 1: unknown symbol 'i'", e.getMessage());
+  }
+
+  @Test
+  void rejectsInvalidAddresses() throws IOException {
     Path big = write("Big.asm", "@32768\n");
     assertThrows(IllegalArgumentException.class, () -> Main.assemble(big));
+    Path digit = write("Digit.asm", "@1abc\n");
+    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> Main.assemble(digit));
+    assertEquals("Digit.asm: line 1: invalid address '1abc'", e.getMessage());
   }
 }
